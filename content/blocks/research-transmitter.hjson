@@ -1,0 +1,21 @@
+type: Block
+localizedName: Research Transmitter
+description: Transmits scanned derelict blueprint data from a Research Reader to other sectors.
+size: 2
+health: 180
+update: true
+solid: true
+hasPower: true
+
+consumes: {
+  power: 4.0 // 240 power/sec
+}
+
+category: logic
+research: research-reader
+requirements: [
+  copper/100
+  lead/100
+  silicon/80
+  titanium/50
+]
