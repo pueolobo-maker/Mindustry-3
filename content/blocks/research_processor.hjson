@@ -9,7 +9,7 @@ range: 80
 maxInstructionScale: 4
 
  consumes: {
-   power: 50
+   power: 3.333
 
 category: logic
 research: {
