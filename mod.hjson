@@ -14,7 +14,7 @@ description: "A mod that adds opportunities to research without capturing the se
 version: 1.0.0
 
 #the minimum game build required to run this mod
-minGameVersion: 160.3
+minGameVersion: 146
 
 #this is a hjson mod
 java: false
