@@ -1,1 +1,12 @@
-
+type: SolarGenerator
+name: Custom Solar Panel
+description: Generates a huge amount of power from the sun
+size: 1
+health: 40
+powerProduction: 9999
+requirements: [
+  lead/2000
+  silicon/1500
+]
+category: power
+research: Solar_panel
