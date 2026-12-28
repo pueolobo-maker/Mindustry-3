@@ -1,6 +1,6 @@
 Events.on(ContentInitEvent, e => {
-    // Replace "mindustry-3-" with the exact "name" inside your mod.hjson + "-"
-    const modPrefix = "mindustry-3-";
+    // Replace "mindustry-3-" with your mod.hjson "name" + "-"
+    const modPrefix = "";
     const readerBlock = Vars.content.block(modPrefix + "research-reader");
     const processorBlock = Vars.content.block(modPrefix + "research_processor");
     const transmitterBlock = Vars.content.block(modPrefix + "research-transmitter");
@@ -11,26 +11,46 @@ Events.on(ContentInitEvent, e => {
     const scanRange = 40; // 5 tiles
     const linkRange = 80; // 10 tiles
     const scanTimeRequired = 300; // 5 seconds
-    const storageKey = modPrefix + "transmitted-blueprints";
 
-    // Helper: save a block name to persistent cross-sector queue
+    // Returns a planet-isolated key, or null if not in Campaign mode
+    function getCampaignStorageKey(){
+        if(!Vars.state.isCampaign()) return null;
+        let planet = Vars.state.getPlanet();
+        let planetName = planet != null ? planet.name : "default";
+        return modPrefix + "transmitted-blueprints-" + planetName;
+    }
+
     function queueBlueprint(blockName){
-        let raw = Core.settings.getString(storageKey, "");
+        let key = getCampaignStorageKey();
+        if(key == null) return;
+
+        let raw = Core.settings.getString(key, "");
         let list = raw === "" ? [] : raw.split(",");
         if(list.indexOf(blockName) === -1){
             list.push(blockName);
-            Core.settings.put(storageKey, list.join(","));
+            Core.settings.put(key, list.join(","));
         }
     }
 
-    // Helper: pop the next blueprint from persistent cross-sector queue
     function popBlueprint(){
-        let raw = Core.settings.getString(storageKey, "");
+        let key = getCampaignStorageKey();
+        if(key == null) return null;
+
+        let raw = Core.settings.getString(key, "");
         if(raw === "") return null;
         let list = raw.split(",");
         let next = list.shift();
-        Core.settings.put(storageKey, list.join(","));
+        Core.settings.put(key, list.join(","));
         return next;
+    }
+
+    function isAlreadyQueued(blockName){
+        let key = getCampaignStorageKey();
+        if(key == null) return false;
+
+        let raw = Core.settings.getString(key, "");
+        if(raw === "") return false;
+        return raw.split(",").indexOf(blockName) !== -1;
     }
 
     // 1. READER: Scans derelicts and sends to local Processor OR Transmitter
@@ -54,13 +74,13 @@ Events.on(ContentInitEvent, e => {
             }
 
             let foundDerelict = null;
-            let queuedRaw = Core.settings.getString(storageKey, "");
+            let inCampaign = Vars.state.isCampaign();
 
             Vars.indexer.eachBlock(Team.derelict, this.x, this.y, scanRange, b => {
-                return b.block != null &&
-                       b.block.techNode != null &&
-                       !b.block.unlocked() &&
-                       queuedRaw.indexOf(b.block.name) === -1;
+                if(b.block == null || b.block.techNode == null) return false;
+                // In Campaign, skip already unlocked or already queued blocks
+                if(inCampaign && (b.block.unlocked() || isAlreadyQueued(b.block.name))) return false;
+                return true;
             }, b => {
                 foundDerelict = b.block;
             });
@@ -70,7 +90,11 @@ Events.on(ContentInitEvent, e => {
                 if(Mathf.chance(0.1)) Fx.placeBlock.at(this.x, this.y);
 
                 if(this.scanTimer >= scanTimeRequired){
-                    if(hasLocalProc){
+                    if(!inCampaign){
+                        // Sandbox / Custom Mode: show test confirmation without touching campaign saves
+                        Fx.placeBlock.at(this.x, this.y);
+                        Vars.ui.showInfoToast("[Sandbox Test] Scanned: " + foundDerelict.localizedName, 3);
+                    }else if(hasLocalProc){
                         foundDerelict.unlock();
                         Fx.upgradeCore.at(this.x, this.y);
                         Vars.ui.showInfoToast("Researched: " + foundDerelict.localizedName, 4);
@@ -87,12 +111,13 @@ Events.on(ContentInitEvent, e => {
         }
     });
 
-    // 2. RECEIVER: Downloads queued blueprints when near a powered Research Processor
+    // 2. RECEIVER: Downloads campaign-queued blueprints when near a powered Research Processor
     if(receiverBlock != null){
         receiverBlock.buildType = () => extend(Building, {
             downloadTimer: 0,
 
             updateTile(){
+                if(!Vars.state.isCampaign()) return;
                 if(this.power == null || this.power.status < 0.5) return;
 
                 let hasLocalProc = false;
@@ -107,7 +132,8 @@ Events.on(ContentInitEvent, e => {
                     return;
                 }
 
-                if(Core.settings.getString(storageKey, "") !== ""){
+                let key = getCampaignStorageKey();
+                if(key != null && Core.settings.getString(key, "") !== ""){
                     this.downloadTimer += this.edelta();
                     if(this.downloadTimer >= 180){ // 3 seconds to process incoming data
                         let blockName = popBlueprint();
