@@ -1,0 +1,22 @@
+type: Block
+localizedName: Derelict Reader
+description: Scans adjacent derelict structures when powered and transmits blueprint data to a linked Research Processor.
+size: 2
+health: 160
+update: true
+solid: true
+hasPower: true
+configurable: true
+
+consumes: {
+  power: 2.0 // 120 power/sec
+}
+
+category: logic
+research: research_processor
+requirements: [
+  copper/60
+  lead/60
+  silicon/40
+  energy-cell/5
+]
