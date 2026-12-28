@@ -1,6 +1,6 @@
 type: LogicBlock
 localizedName: Research Processor
-description: A logic block that slowly uses old tech to research new things.
+description: A logic block that slowly uses derelict tech to research new things.
 size: 3
 health: 225
 
@@ -12,9 +12,10 @@ maxInstructionScale: 4
    power: 200
 
 category: logic
-research: micro-processor
-requirements: [
-  copper/40
-  lead/60
-  silicon/150
-]
+research: {
+  parent: micro-processor
+  requirements: [
+    energy-cell/100
+    silicon/300
+  ]
+}
