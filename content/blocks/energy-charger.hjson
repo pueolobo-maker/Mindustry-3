@@ -1,0 +1,17 @@
+type: GenericCrafter
+localizedName: Energy Charger
+description: Uses power to charge empty energy cells for research.
+size: 2
+health: 160
+craftTime: 60 // 1 cell per second
+consumes: {
+  power: 5.0 // 300 power/sec
+}
+outputItem: energy-cell/1
+category: power
+research: battery
+requirements: [
+  copper/50
+  lead/50
+  silicon/75
+]
