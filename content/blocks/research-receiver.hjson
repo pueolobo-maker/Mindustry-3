@@ -1,0 +1,21 @@
+type: Block
+localizedName: Research Receiver
+description: Receives transmitted blueprint data from remote sectors and feeds it to an adjacent Research Processor.
+size: 2
+health: 180
+update: true
+solid: true
+hasPower: true
+
+consumes: {
+  power: 4.0 // 240 power/sec
+}
+
+category: logic
+research: research-transmitter
+requirements: [
+  copper/100
+  lead/100
+  silicon/80
+  titanium/50
+]
