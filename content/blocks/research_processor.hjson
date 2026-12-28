@@ -4,12 +4,14 @@ description: A logic block that slowly uses derelict tech to research new things
 size: 3
 health: 225
 
-instructionsPerTick: 2 
+instructionsPerTick: 2
 range: 80
 maxInstructionScale: 4
 
- consumes: {
-   power: 3.333
+// 3.333 * 60 ticks = ~200 power/sec
+consumes: {
+  power: 3.333
+}
 
 category: logic
 research: {
@@ -19,3 +21,11 @@ research: {
     silicon/300
   ]
 }
+
+// Required: items needed to build this block on the map
+requirements: [
+  copper/100
+  lead/100
+  silicon/80
+  energy-cell/10
+]
