@@ -1,8 +1,7 @@
 Events.on(ContentInitEvent, e => {
-    // Replace "mindustry-3-" with your mod.hjson "name" + "-"
     const modPrefix = "research-cheat-mod-";
-    const readerBlock = Vars.content.block(modPrefix + "research-reader");
-    const processorBlock = Vars.content.block(modPrefix + "research_processor");
+    const readerBlock = Vars.content.block(modPrefix + "derelict-reader");
+    const processorBlock = Vars.content.block(modPrefix + "research-processor");
     const transmitterBlock = Vars.content.block(modPrefix + "research-transmitter");
     const receiverBlock = Vars.content.block(modPrefix + "research-receiver");
 
