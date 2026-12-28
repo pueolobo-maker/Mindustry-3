@@ -1,5 +1,5 @@
 type: SolarGenerator
-name: Custom Solar Panel
+name: infinite_solar_panel
 description: Generates a huge amount of power from the sun
 size: 1
 health: 40
