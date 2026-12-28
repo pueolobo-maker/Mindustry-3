@@ -12,7 +12,7 @@ consumes: {
 }
 
 category: logic
-research: research-reader
+research: derelict-reader
 requirements: [
   copper/100
   lead/100
