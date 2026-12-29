@@ -11,7 +11,71 @@ Events.on(ContentInitEvent, e => {
     const linkRange = 80; // 10 tiles
     const scanTimeRequired = 300; // 5 seconds
 
-    // Returns a planet-isolated key, or null if not in Campaign mode
+    // Stores wreckage from destroyed derelict buildings: [{x, y, block}]
+    let destroyedDerelicts = [];
+
+    // Returns a unique storage key for the current campaign sector (or null outside campaign)
+    function getSectorWreckStorageKey(){
+        if(!Vars.state.isCampaign()) return null;
+        let sector = Vars.state.getSector();
+        if(sector == null || sector.planet == null) return null;
+        return modPrefix + "wrecks-" + sector.planet.name + "-" + sector.id;
+    }
+
+    // Save the current sector's wreckage list to Core.settings
+    function saveSectorWrecks(){
+        let key = getSectorWreckStorageKey();
+        if(key == null) return;
+
+        let serialized = [];
+        for(let i = 0; i < destroyedDerelicts.length; i++){
+            let w = destroyedDerelicts[i];
+            serialized.push(Math.round(w.x) + ":" + Math.round(w.y) + ":" + w.block.name);
+        }
+        Core.settings.put(key, serialized.join(";"));
+    }
+
+    // Load saved wreckage for the current sector when entering/reloading it
+    function loadSectorWrecks(){
+        destroyedDerelicts = [];
+        let key = getSectorWreckStorageKey();
+        if(key == null) return;
+
+        let raw = Core.settings.getString(key, "");
+        if(raw === "") return;
+
+        let entries = raw.split(";");
+        for(let i = 0; i < entries.length; i++){
+            let parts = entries[i].split(":");
+            if(parts.length === 3){
+                let wx = parseFloat(parts[0]);
+                let wy = parseFloat(parts[1]);
+                let b = Vars.content.block(parts[2]);
+                if(b != null && b.techNode != null){
+                    destroyedDerelicts.push({ x: wx, y: wy, block: b });
+                }
+            }
+        }
+    }
+
+    // Load saved wrecks whenever a sector loads
+    Events.on(WorldLoadEvent, () => {
+        loadSectorWrecks();
+    });
+
+    // Record any Team.derelict building when it gets destroyed and persist it
+    Events.on(BlockDestroyEvent, event => {
+        let build = event.tile.build;
+        if(build != null && build.team == Team.derelict && build.block != null && build.block.techNode != null){
+            destroyedDerelicts.push({
+                x: build.x,
+                y: build.y,
+                block: build.block
+            });
+            saveSectorWrecks();
+        }
+    });
+
     function getCampaignStorageKey(){
         if(!Vars.state.isCampaign()) return null;
         let planet = Vars.state.getPlanet();
@@ -52,7 +116,7 @@ Events.on(ContentInitEvent, e => {
         return raw.split(",").indexOf(blockName) !== -1;
     }
 
-    // 1. READER: Scans derelicts and sends to local Processor OR Transmitter
+    // 1. READER: Scans intact derelicts OR persisted wreckage
     readerBlock.buildType = () => extend(Building, {
         scanTimer: 0,
 
@@ -75,14 +139,27 @@ Events.on(ContentInitEvent, e => {
             let foundDerelict = null;
             let inCampaign = Vars.state.isCampaign();
 
+            // Check 1: Intact derelict buildings nearby
             Vars.indexer.eachBlock(Team.derelict, this.x, this.y, scanRange, b => {
                 if(b.block == null || b.block.techNode == null) return false;
-                // In Campaign, skip already unlocked or already queued blocks
                 if(inCampaign && (b.block.unlocked() || isAlreadyQueued(b.block.name))) return false;
                 return true;
             }, b => {
                 foundDerelict = b.block;
             });
+
+            // Check 2: Persisted wreckage of derelict buildings destroyed in this sector
+            if(foundDerelict == null){
+                for(let i = 0; i < destroyedDerelicts.length; i++){
+                    let wreck = destroyedDerelicts[i];
+                    if(Mathf.within(this.x, this.y, wreck.x, wreck.y, scanRange)){
+                        if(!inCampaign || (!wreck.block.unlocked() && !isAlreadyQueued(wreck.block.name))){
+                            foundDerelict = wreck.block;
+                            break;
+                        }
+                    }
+                }
+            }
 
             if(foundDerelict != null){
                 this.scanTimer += this.edelta();
@@ -90,7 +167,6 @@ Events.on(ContentInitEvent, e => {
 
                 if(this.scanTimer >= scanTimeRequired){
                     if(!inCampaign){
-                        // Sandbox / Custom Mode: show test confirmation without touching campaign saves
                         Fx.placeBlock.at(this.x, this.y);
                         Vars.ui.showInfoToast("[Sandbox Test] Scanned: " + foundDerelict.localizedName, 3);
                     }else if(hasLocalProc){
@@ -134,7 +210,7 @@ Events.on(ContentInitEvent, e => {
                 let key = getCampaignStorageKey();
                 if(key != null && Core.settings.getString(key, "") !== ""){
                     this.downloadTimer += this.edelta();
-                    if(this.downloadTimer >= 180){ // 3 seconds to process incoming data
+                    if(this.downloadTimer >= 180){
                         let blockName = popBlueprint();
                         let target = Vars.content.block(blockName);
                         if(target != null && !target.unlocked()){
