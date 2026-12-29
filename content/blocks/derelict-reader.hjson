@@ -13,7 +13,7 @@ consumes: {
 }
 
 category: logic
-research: research_processor
+research: research-processor
 requirements: [
   copper/60
   lead/60
