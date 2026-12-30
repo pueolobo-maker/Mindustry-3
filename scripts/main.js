@@ -237,27 +237,36 @@ Events.on(ClientLoadEvent, () => {
         Vars.ui.planet.fill(cons(t => {
             t.top().left().marginLeft(12).marginTop(175);
             t.button("Reset Ruins", Icon.refresh, () => {
-                let sector = Vars.ui.planet.state != null ? Vars.ui.planet.state.sector : null;
-                if(sector == null){
-                    Vars.ui.showInfoToast("Select a sector on the planet map first.", 3);
-                    return;
-                }
-                if(sector.hasBase()){
-                    Vars.ui.showInfoToast("Click Stats -> Abandon on this sector first.", 4);
-                    return;
-                }
+                try{
+                    let sector = Vars.ui.planet.selected != null
+                        ? Vars.ui.planet.selected
+                        : (Vars.ui.planet.state != null ? Vars.ui.planet.state.sector : null);
 
-                let file = Vars.saveDirectory.child("sector-" + sector.planet.name + "-" + sector.id + ".msav");
-                let bak = Vars.saveDirectory.child("sector-" + sector.planet.name + "-" + sector.id + ".msav.bak");
+                    if(sector == null){
+                        Vars.ui.showInfoToast("Select a sector on the planet map first.", 3);
+                        return;
+                    }
+                    if(sector.hasBase()){
+                        Vars.ui.showInfoToast("Click Stats -> Abandon on this sector first.", 4);
+                        return;
+                    }
 
-                if(file.exists() || bak.exists()){
-                    Vars.ui.showConfirm("Reset Ruins", "Reset derelict ruins for " + sector.name() + "?", () => {
-                        if(file.exists()) file.delete();
-                        if(bak.exists()) bak.delete();
-                        Vars.ui.showInfoToast("Ruins restored for " + sector.name() + "! Click Go to launch.", 4);
-                    });
-                }else{
-                    Vars.ui.showInfoToast(sector.name() + " already has fresh ruins.", 3);
+                    let sectorName = typeof sector.name === "function" ? sector.name() : String(sector.name);
+                    let file = Vars.saveDirectory.child("sector-" + sector.planet.name + "-" + sector.id + ".msav");
+                    let bak = Vars.saveDirectory.child("sector-" + sector.planet.name + "-" + sector.id + ".msav.bak");
+
+                    if(file.exists() || bak.exists()){
+                        Vars.ui.showConfirm("Reset Ruins", "Reset derelict ruins for " + sectorName + "?", () => {
+                            if(file.exists()) file.delete();
+                            if(bak.exists()) bak.delete();
+                            if(sector.save != null) sector.save = null;
+                            Vars.ui.showInfoToast("Ruins restored for " + sectorName + "! Click Go to launch.", 4);
+                        });
+                    }else{
+                        Vars.ui.showInfoToast(sectorName + " already has fresh ruins.", 3);
+                    }
+                }catch(err){
+                    Vars.ui.showInfoToast("Error: " + err, 5);
                 }
             }).size(210, 50);
         }));
