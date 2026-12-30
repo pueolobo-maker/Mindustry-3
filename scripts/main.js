@@ -227,3 +227,33 @@ Events.on(ContentInitEvent, e => {
         });
     }
 });
+Events.on(ClientLoadEvent, () => {
+    Vars.ui.planet.shown(() => {
+        Core.app.post(() => {
+            Vars.ui.planet.buttons.button("Reset Ruins", Icon.refresh, () => {
+                let sector = Vars.ui.planet.state != null ? Vars.ui.planet.state.sector : null;
+                if(sector == null){
+                    Vars.ui.showInfoToast("Select a sector on the planet map first.", 3);
+                    return;
+                }
+                if(sector.hasBase()){
+                    Vars.ui.showInfoToast("Click Stats -> Abandon on this sector first.", 4);
+                    return;
+                }
+
+                let file = Vars.saveDirectory.child("sector-" + sector.planet.name + "-" + sector.id + ".msav");
+                let bak = Vars.saveDirectory.child("sector-" + sector.planet.name + "-" + sector.id + ".msav.bak");
+
+                if(file.exists() || bak.exists()){
+                    Vars.ui.showConfirm("Reset Ruins", "Reset derelict ruins for " + sector.name() + "?", () => {
+                        if(file.exists()) file.delete();
+                        if(bak.exists()) bak.delete();
+                        Vars.ui.showInfoToast("Ruins restored for " + sector.name() + "! Click Go to launch.", 4);
+                    });
+                }else{
+                    Vars.ui.showInfoToast(sector.name() + " already has fresh ruins.", 3);
+                }
+            }).size(200, 64);
+        });
+    });
+});
