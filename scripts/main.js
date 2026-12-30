@@ -228,9 +228,15 @@ Events.on(ContentInitEvent, e => {
     }
 });
 Events.on(ClientLoadEvent, () => {
+    let addedResetBtn = false;
+
     Vars.ui.planet.shown(() => {
-        Core.app.post(() => {
-            Vars.ui.planet.buttons.button("Reset Ruins", Icon.refresh, () => {
+        if(addedResetBtn) return;
+        addedResetBtn = true;
+
+        Vars.ui.planet.fill(cons(t => {
+            t.top().left().marginLeft(12).marginTop(175);
+            t.button("Reset Ruins", Icon.refresh, () => {
                 let sector = Vars.ui.planet.state != null ? Vars.ui.planet.state.sector : null;
                 if(sector == null){
                     Vars.ui.showInfoToast("Select a sector on the planet map first.", 3);
@@ -253,7 +259,7 @@ Events.on(ClientLoadEvent, () => {
                 }else{
                     Vars.ui.showInfoToast(sector.name() + " already has fresh ruins.", 3);
                 }
-            }).size(200, 64);
-        });
+            }).size(210, 50);
+        }));
     });
 });
